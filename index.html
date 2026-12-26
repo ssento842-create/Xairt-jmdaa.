@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Насанжаргалд зориулав (2026.12.31)</title>
+  <style>
+    :root {
+      --bg-top: #070d1f;
+      --bg-mid: #102042;
+      --bg-bot: #091226;
+      --gold: #f5d28b;
+      --gold-soft: rgba(245, 210, 139, 0.35);
+      --glass: rgba(13, 24, 49, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text: #f7f9ff;
+      --muted: #c7d4ee;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 78% 16%, #1f396b 0%, var(--bg-mid) 35%, var(--bg-top) 75%, var(--bg-bot) 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    }
+
+    #scene-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .topbar {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .pill, .icon-btn {
+      pointer-events: auto;
+      background: rgba(10, 19, 39, 0.65);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      border-radius: 999px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .pill { padding: 7px 12px; color: var(--gold); font-weight: 600; letter-spacing: 0.04em; }
+    .icon-btn { width: 38px; height: 38px; justify-content: center; font-size: 16px; }
+    .top-actions { display: flex; gap: 8px; }
+
+    .stage {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 68px 18px 28px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 392px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 0 1px var(--gold-soft);
+      backdrop-filter: blur(18px);
+      border-radius: 26px;
+      padding: 26px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      transition: transform 0.2s ease, opacity 0.35s ease;
+    }
+
+    .badge {
+      font-size: 12px;
+      color: var(--gold);
+      border: 1px solid var(--gold-soft);
+      background: rgba(245, 210, 139, 0.1);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 5.8vw, 27px);
+      line-height: 1.25;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    p {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      overflow-wrap: break-word;
+    }
+
+    .quote {
+      font-style: italic;
+      color: #ffe8b8;
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(245, 210, 139, 0.22);
+      width: 100%;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 13px 18px;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #161006;
+      background: linear-gradient(135deg, #ffe2a6 0%, #e5b45d 55%, #f8d794 100%);
+      box-shadow: 0 10px 28px rgba(229, 180, 93, 0.35);
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .btn-primary:active { transform: scale(0.97); }
+
+    .choice-arena {
+      position: relative;
+      width: 100%;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-no {
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 20px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.34s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.25s ease;
+      position: relative;
+      z-index: 6;
+    }
+
+    .hint {
+      min-height: 20px;
+      font-size: 12.5px;
+      color: var(--gold);
+    }
+
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(3, 7, 17, 0.78);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      perspective: 1100px;
+    }
+
+    .modal-3d {
+      width: 100%;
+      max-width: 400px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: linear-gradient(155deg, rgba(22, 37, 74, 0.94) 0%, rgba(10, 18, 38, 0.96) 100%);
+      border: 1px solid rgba(245, 210, 139, 0.32);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+      border-radius: 26px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: rotateX(2deg) translateZ(0);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .modal-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .close-x {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(5, 11, 24, 0.55);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tab-btn {
+      padding: 8px 6px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(245, 210, 139, 0.2);
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px rgba(245, 210, 139, 0.35);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .field-group label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .modal-3d input[type="password"],
+    .modal-3d input[type="url"],
+    .modal-3d input[type="number"],
+    .modal-3d textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 210, 139, 0.32);
+      background: rgba(6, 12, 26, 0.72);
+      color: var(--text);
+      font-size: 13.5px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .modal-3d textarea {
+      resize: vertical;
+      min-height: 64px;
+      line-height: 1.45;
+    }
+
+    .row { display: flex; gap: 8px; }
+    .btn-ghost {
+      flex: 1;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+
+  <header class="topbar">
+    <div class="pill">● 2026.12.31</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="mute-btn" title="Дуу">🔇</button>
+      <button class="icon-btn" id="admin-btn" title="Админ">☰</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="card" id="intro-card">
+      <span class="badge">✦ 2026.12.31 • ШӨНИЙН ЗУРВАС</span>
+      <h1 id="txt-intro-title">Насанжаргал, чамд зориулсан нууц зурвас</h1>
+      <p id="txt-intro-body">Олон мянган оддын дундаас яг чамтай учирсан нь 2026 оны хамгийн сайхан бэлэг байлаа.</p>
+      <button class="btn-primary" id="open-btn">Зурвасыг нээх ✨</button>
+    </section>
+
+    <section class="card hidden" id="confess-card">
+      <span class="badge">❄️ 2026 → 2027</span>
+      <h1 id="txt-confess-title">Надтай үерхэх үү?</h1>
+      <div class="quote" id="txt-confess-quote">«Энэ жил өвлийн өвөөгөөс ганцхан хүссэн зүйл бол чи байлаа...»</div>
+      <p id="txt-confess-body">Цас зөөлөн бударч, хуучин он биднээс холдож байгаа энэ мөчид ирж буй шинэ жил бүрийг чиний хажууд угтмаар байна.</p>
+      <div class="choice-arena" id="arena">
+        <button class="btn-primary" id="yes-btn">Тийм 💖</button>
+        <button class="btn-no" id="no-btn">Үгүй</button>
+        <div class="hint" id="hint-text"></div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="done-card">
+      <span class="badge">🎆 ШИНЭ ОНЫ МЭНД</span>
+      <h1 id="txt-done-title">Шинэ оны мэнд хүргэе, Насанжаргал!</h1>
+      <div class="quote" id="txt-done-quote">«Энэ жил өвлийн өвөөгөөс ганцхан хүссэн зүйл бол чи байлаа — тэгээд чи минийх боллоо.»</div>
+      <p id="txt-done-body">2026 оны сүүлийн шөнө надад өгсөн хамгийн том бэлэг чинь «Тийм» байлаа. 2027 он бид хоёрын хамгийн дулаахан эхлэл байх болно.</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="admin-modal">
+    <div class="modal-3d" id="pin-view">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">✦ Админ Удирдлага</div>
+          <div class="modal-sub">2026.12.31 • Насанжаргалд зориулав</div>
+        </div>
+        <button class="close-x" id="close-admin-x">✕</button>
+      </div>
+      <div class="field-group">
+        <label for="pin-input">PIN кодоо оруулна уу</label>
+        <input type="password" id="pin-input" inputmode="numeric" placeholder="••••" maxlength="6" autocomplete="off" />
+      </div>
+      <div class="row">
+        <button class="btn-ghost" id="close-admin">Хаах</button>
+        <button class="btn-primary" id="pin-submit" style="padding:11px;">Нэвтрэх</button>
+      </div>
+    </div>
+
+    <div class="modal-3d hidden" id="panel-view">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">✦ Админ Самбар</div>
+          <div class="modal-sub">Шууд засаж хадгалах</div>
+        </div>
+        <button class="close-x" id="close-panel-x">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-text">Текст</button>
+        <button class="tab-btn" data-tab="tab-audio">Аудио</button>
+        <button class="tab-btn" data-tab="tab-hook">Webhook</button>
+      </div>
+
+      <div id="tab-text" class="tab-pane">
+        <div class="field-group">
+          <label>Эхлэлийн гарчиг</label>
+          <textarea id="edit-intro-title"></textarea>
+        </div>
+        <div class="field-group" style="margin-top:8px;">
+          <label>Эхлэлийн тайлбар</label>
+          <textarea id="edit-intro-body"></textarea>
+        </div>
+        <div class="field-group" style="margin-top:8px;">
+          <label>Үндсэн асуулт</label>
+          <textarea id="edit-confess-title"></textarea>
+        </div>
+        <div class="field-group" style="margin-top:8px;">
+          <label>Хүслийн ишлэл</label>
+          <textarea id="edit-confess-quote"></textarea>
+        </div>
+        <div class="field-group" style="margin-top:8px;">
+          <label>«Тийм» дарсны дараах мэндчилгээ</label>
+          <textarea id="edit-done-body"></textarea>
+        </div>
+      </div>
+
+      <div id="tab-audio" class="tab-pane hidden">
+        <div class="field-group">
+          <label>Дууны түвшин</label>
+          <input type="range" id="vol-range" min="0" max="1" step="0.05" value="0.6" />
+        </div>
+        <div class="field-group" style="margin-top:10px;">
+          <label>MP3 файл (IndexedDB)</label>
+          <input type="file" id="audio-file" accept="audio/*" />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <div class="field-group" style="flex:1;">
+            <label>Эхлэх (сек)</label>
+            <input type="number" id="trim-start" min="0" value="0" />
+          </div>
+          <div class="field-group" style="flex:1;">
+            <label>Дуусах (сек, 0=бүгд)</label>
+            <input type="number" id="trim-end" min="0" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-hook" class="tab-pane hidden">
+        <div class="field-group">
+          <label>Discord Webhook URL</label>
+          <input type="url" id="webhook-url" placeholder="https://discord.com/api/webhooks/..." />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn-ghost" id="test-webhook">Тест илгээх</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn-ghost" id="reset-defaults">Анхны утга</button>
+        <button class="btn-primary" id="save-admin" style="padding:11px;">Хадгалах</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene-canvas');
+    const ctx = canvas.getContext('2d');
+    let w = 0, h = 0, dpr = 1;
+    let fireworks = [], sparks = [], celebrating = false;
+
+    const stars = Array.from({ length: 78 }, () => ({
+      x: Math.random(), y: Math.random() * 0.68,
+      r: Math.random() * 1.6 + 0.4, p: Math.random() * Math.PI * 2
+    }));
+
+    const clouds = Array.from({ length: 5 }, (_, i) => ({
+      x: Math.random() * 1400, y: 55 + i * 38,
+      scale: 0.72 + Math.random() * 0.68, speed: 0.14 + Math.random() * 0.18
+    }));
+
+    const snowLayers = [0, 1, 2].map((layer) =>
+      Array.from({ length: layer === 0 ? 45 : layer === 1 ? 35 : 22 }, () => ({
+        x: Math.random(), y: Math.random(),
+        r: layer === 0 ? 1.3 + Math.random() * 1.2 : layer === 1 ? 2.2 + Math.random() * 1.6 : 3.6 + Math.random() * 2,
+        speed: (layer + 1) * 0.00045 + Math.random() * 0.0003,
+        sway: Math.random() * Math.PI * 2
+      }))
+    );
+
+    const frostDots = Array.from({ length: 42 }, () => ({
+      x: Math.random(), y: 0.78 + Math.random() * 0.2,
+      r: 0.8 + Math.random() * 1.5, p: Math.random() * Math.PI * 2
+    }));
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function drawMoon() {
+      const mx = w * 0.8, my = h * 0.18, mr = Math.min(w, h) * 0.095;
+      const halo = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.4);
+      halo.addColorStop(0, 'rgba(245, 224, 178, 0.38)');
+      halo.addColorStop(0.5, 'rgba(155, 195, 255, 0.12)');
+      halo.addColorStop(1, 'rgba(155, 195, 255, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#fff3d6';
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(155, 172, 206, 0.25)';
+      [[-0.25, -0.15, 0.22], [0.28, 0.18, 0.16], [-0.05, 0.34, 0.12]].forEach(([dx, dy, dr]) => {
+        ctx.beginPath(); ctx.arc(mx + mr * dx, my + mr * dy, mr * dr, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawClouds() {
+      clouds.forEach((c) => {
+        c.x += c.speed;
+        if (c.x - 180 > w) c.x = -180;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.scale, c.scale);
+        const g = ctx.createLinearGradient(0, -24, 0, 28);
+        g.addColorStop(0, 'rgba(195, 218, 255, 0.24)');
+        g.addColorStop(1, 'rgba(24, 42, 78, 0.04)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.arc(32, -8, 42, 0, Math.PI * 2);
+        ctx.arc(72, 2, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function drawSnowGround(t) {
+      const layers = [
+        { base: h * 0.80, amp: 20, freq: 0.0045, phase: 0.4, c1: '#506b99', c2: '#233559' },
+        { base: h * 0.84, amp: 18, freq: 0.0062, phase: 2.1, c1: '#8ca8d4', c2: '#3d5885' },
+        { base: h * 0.89, amp: 15, freq: 0.0081, phase: 4.0, c1: '#dce9ff', c2: '#6d8ab8' },
+        { base: h * 0.935, amp: 11, freq: 0.011, phase: 5.5, c1: '#f5f9ff', c2: '#9fb8de' }
+      ];
+      layers.forEach((L) => {
+        const grad = ctx.createLinearGradient(0, L.base - 30, 0, h);
+        grad.addColorStop(0, L.c1);
+        grad.addColorStop(1, L.c2);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let x = 0; x <= w + 16; x += 16) {
+          const y = L.base + Math.sin(x * L.freq + L.phase) * L.amp + Math.cos(x * L.freq * 0.5 - L.phase) * 6;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      frostDots.forEach((d) => {
+        const a = 0.25 + 0.55 * Math.sin(t * 0.003 + d.p);
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.beginPath(); ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function spawnFirework() {
+      const fx = w * (0.2 + Math.random() * 0.6);
+      const fy = h * (0.18 + Math.random() * 0.28);
+      const palette = ['#ffd88a', '#ff8fb1', '#9be7ff', '#ffffff'];
+      const color = palette[Math.floor(Math.random() * palette.length)];
+      for (let i = 0; i < 28; i++) {
+        const ang = (Math.PI * 2 * i) / 28;
+        const spd = 1.6 + Math.random() * 3.4;
+        fireworks.push({
+          x: fx, y: fy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 1, color
+        });
+      }
+    }
+
+    function burstSparks(x, y) {
+      for (let i = 0; i < 12; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1 + Math.random() * 2.5;
+        sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1 });
+      }
+    }
+
+    function loop(t) {
+      ctx.clearRect(0, 0, w, h);
+
+      stars.forEach((s) => {
+        const alpha = 0.35 + 0.55 * Math.sin(t * 0.002 + s.p);
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+      });
+
+      drawMoon();
+      drawClouds();
+
+      snowLayers.forEach((layer, idx) => {
+        ctx.fillStyle = idx === 2 ? 'rgba(255,255,255,0.92)' : 'rgba(225,238,255,0.68)';
+        layer.forEach((f) => {
+          f.y += f.speed;
+          f.sway += 0.025;
+          if (f.y > 0.96) { f.y = -0.04; f.x = Math.random(); }
+          const px = f.x * w + Math.sin(f.sway) * (idx * 7 + 4);
+          ctx.beginPath(); ctx.arc(px, f.y * h, f.r, 0, Math.PI * 2); ctx.fill();
+        });
+      });
+
+      drawSnowGround(t);
+
+      if (celebrating && Math.random() < 0.06) spawnFirework();
+
+      fireworks = fireworks.filter((p) => p.life > 0.02);
+      fireworks.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.045; p.life *= 0.965;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
+      });
+
+      sparks = sparks.filter((s) => s.life > 0.03);
+      sparks.forEach((s) => {
+        s.x += s.vx; s.y += s.vy; s.life *= 0.92;
+        ctx.globalAlpha = s.life;
+        ctx.fillStyle = '#ffe5a3';
+        ctx.beginPath(); ctx.arc(s.x, s.y, 2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    const defaultTexts = {
+      introTitle: 'Насанжаргал, чамд зориулсан нууц зурвас',
+      introBody: 'Олон мянган оддын дундаас яг чамтай учирсан нь 2026 оны хамгийн сайхан бэлэг байлаа.',
+      confessTitle: 'Надтай үерхэх үү?',
+      confessQuote: '«Энэ жил өвлийн өвөөгөөс ганцхан хүссэн зүйл бол чи байлаа...»',
+      doneBody: '2026 оны сүүлийн шөнө надад өгсөн хамгийн том бэлэг чинь «Тийм» байлаа. 2027 он бид хоёрын хамгийн дулаахан эхлэл байх болно.'
+    };
+
+    function applyTexts(t) {
+      document.getElementById('txt-intro-title').textContent = t.introTitle;
+      document.getElementById('txt-intro-body').textContent = t.introBody;
+      document.getElementById('txt-confess-title').textContent = t.confessTitle;
+      document.getElementById('txt-confess-quote').textContent = t.confessQuote;
+      document.getElementById('txt-done-body').textContent = t.doneBody;
+    }
+
+    function loadTexts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('nj_texts') || 'null');
+        return saved ? { ...defaultTexts, ...saved } : { ...defaultTexts };
+      } catch (_) {
+        return { ...defaultTexts };
+      }
+    }
+    applyTexts(loadTexts());
+
+    const introCard = document.getElementById('intro-card');
+    const confessCard = document.getElementById('confess-card');
+    const doneCard = document.getElementById('done-card');
+    const openBtn = document.getElementById('open-btn');
+    const yesBtn = document.getElementById('yes-btn');
+    const noBtn = document.getElementById('no-btn');
+    const hintText = document.getElementById('hint-text');
+    const arena = document.getElementById('arena');
+
+    const hints = [
+      'Хүлээгээрэй, дахиад нэг бодоод үзээч ❄️',
+      'Цас ч бас чамайг «Тийм» гээсэй гэж байна ✨',
+      'Энэ товч жаахан ичимхий бололтой...',
+      'Өвлийн өвөөгөөс хүссэн ганц бэлэг шүү дээ 🤍'
+    ];
+
+    let dodgeCount = 0;
+    let merged = false;
+    let audioEl = new Audio();
+    audioEl.loop = true;
+
+    audioEl.addEventListener('timeupdate', () => {
+      const s = parseFloat(localStorage.getItem('nj_trim_start') || '0');
+      const e = parseFloat(localStorage.getItem('nj_trim_end') || '0');
+      if (e > 0 && audioEl.currentTime >= e) {
+        audioEl.currentTime = s;
+      }
+    });
+
+    function openAudioDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('nasanjargal_audio_db', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('files');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadSavedAudio() {
+      try {
+        const db = await openAudioDB();
+        const tx = db.transaction('files', 'readonly');
+        const req = tx.objectStore('files').get('track');
+        req.onsuccess = () => {
+          if (req.result) audioEl.src = URL.createObjectURL(req.result);
+        };
+      } catch (_) {}
+    }
+    loadSavedAudio();
+
+    openBtn.addEventListener('click', () => {
+      introCard.classList.add('hidden');
+      confessCard.classList.remove('hidden');
+      if (audioEl.src && !muted) {
+        const s = parseFloat(localStorage.getItem('nj_trim_start') || '0');
+        if (s > 0) audioEl.currentTime = s;
+        audioEl.play().catch(() => {});
+      }
+    });
+
+    function dodgeNo(e) {
+      if (merged) return;
+      e.preventDefault();
+      dodgeCount += 1;
+
+      const r = noBtn.getBoundingClientRect();
+      burstSparks(r.left + r.width / 2, r.top + r.height / 2);
+
+      if (dodgeCount >= 5) {
+        merged = true;
+        noBtn.style.transform = 'translate(0, 0) scale(1.04)';
+        noBtn.textContent = 'Тийм ✨';
+        noBtn.className = 'btn-primary';
+        hintText.textContent = 'За за, тоглосон юм — Тийм-ийг дар даа ❄️';
+        noBtn.onclick = acceptConfession;
+        return;
+      }
+
+      const maxX = Math.max(40, (arena.clientWidth - r.width) * 0.45);
+      const tx = (Math.random() * 2 - 1) * maxX;
+      const ty = -10 - Math.random() * 22;
+      noBtn.style.transform = `translate(${tx}px, ${ty}px) scale(${Math.max(0.78, 1 - dodgeCount * 0.05)})`;
+      hintText.textContent = hints[(dodgeCount - 1) % hints.length];
+      yesBtn.style.transform = `scale(${1 + dodgeCount * 0.05})`;
+    }
+
+    noBtn.addEventListener('pointerenter', dodgeNo);
+    noBtn.addEventListener('touchstart', dodgeNo, { passive: false });
+    noBtn.addEventListener('click', dodgeNo);
+
+    async function sendWebhook(message) {
+      const url = localStorage.getItem('nj_webhook') || '';
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: message })
+        });
+      } catch (_) {}
+    }
+
+    function acceptConfession() {
+      confessCard.classList.add('hidden');
+      doneCard.classList.remove('hidden');
+      celebrating = true;
+      for (let i = 0; i < 4; i++) setTimeout(spawnFirework, i * 240);
+      sendWebhook('💖 Насанжаргал 2026.12.31-ний саналд «Тийм» гэж хариуллаа!');
+    }
+
+    yesBtn.addEventListener('click', acceptConfession);
+
+    let muted = true;
+    const muteBtn = document.getElementById('mute-btn');
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+      if (!muted && audioEl.src) audioEl.play().catch(() => {});
+      else audioEl.pause();
+    });
+
+    const adminModal = document.getElementById('admin-modal');
+    const pinView = document.getElementById('pin-view');
+    const panelView = document.getElementById('panel-view');
+    const pinInput = document.getElementById('pin-input');
+    const volRange = document.getElementById('vol-range');
+    const webhookInput = document.getElementById('webhook-url');
+    const trimStartInput = document.getElementById('trim-start');
+    const trimEndInput = document.getElementById('trim-end');
+
+    function closeAdmin() {
+      adminModal.classList.add('hidden');
+    }
+
+    document.getElementById('admin-btn').addEventListener('click', () => {
+      adminModal.classList.remove('hidden');
+      pinView.classList.remove('hidden');
+      panelView.classList.add('hidden');
+      pinInput.value = '';
+      pinInput.style.borderColor = 'rgba(245, 210, 139, 0.32)';
+      const t = loadTexts();
+      document.getElementById('edit-intro-title').value = t.introTitle;
+      document.getElementById('edit-intro-body').value = t.introBody;
+      document.getElementById('edit-confess-title').value = t.confessTitle;
+      document.getElementById('edit-confess-quote').value = t.confessQuote;
+      document.getElementById('edit-done-body').value = t.doneBody;
+      webhookInput.value = localStorage.getItem('nj_webhook') || '';
+      trimStartInput.value = localStorage.getItem('nj_trim_start') || '0';
+      trimEndInput.value = localStorage.getItem('nj_trim_end') || '0';
+    });
+
+    document.getElementById('close-admin').addEventListener('click', closeAdmin);
+    document.getElementById('close-admin-x').addEventListener('click', closeAdmin);
+    document.getElementById('close-panel-x').addEventListener('click', closeAdmin);
+    adminModal.addEventListener('click', (e) => { if (e.target === adminModal) closeAdmin(); });
+
+    document.getElementById('pin-submit').addEventListener('click', () => {
+      if (pinInput.value === '1231') {
+        pinView.classList.add('hidden');
+        panelView.classList.remove('hidden');
+      } else {
+        pinInput.style.borderColor = '#ff7b9c';
+      }
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    volRange.addEventListener('input', () => { audioEl.volume = parseFloat(volRange.value); });
+
+    document.getElementById('audio-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      audioEl.src = URL.createObjectURL(file);
+      try {
+        const db = await openAudioDB();
+        const tx = db.transaction('files', 'readwrite');
+        tx.objectStore('files').put(file, 'track');
+      } catch (_) {}
+    });
+
+    document.getElementById('reset-defaults').addEventListener('click', () => {
+      localStorage.removeItem('nj_texts');
+      applyTexts(defaultTexts);
+      document.getElementById('edit-intro-title').value = defaultTexts.introTitle;
+      document.getElementById('edit-intro-body').value = defaultTexts.introBody;
+      document.getElementById('edit-confess-title').value = defaultTexts.confessTitle;
+      document.getElementById('edit-confess-quote').value = defaultTexts.confessQuote;
+      document.getElementById('edit-done-body').value = defaultTexts.doneBody;
+    });
+
+    document.getElementById('save-admin').addEventListener('click', () => {
+      const updated = {
+        introTitle: document.getElementById('edit-intro-title').value.trim() || defaultTexts.introTitle,
+        introBody: document.getElementById('edit-intro-body').value.trim() || defaultTexts.introBody,
+        confessTitle: document.getElementById('edit-confess-title').value.trim() || defaultTexts.confessTitle,
+        confessQuote: document.getElementById('edit-confess-quote').value.trim() || defaultTexts.confessQuote,
+        doneBody: document.getElementById('edit-done-body').value.trim() || defaultTexts.doneBody
+      };
+      localStorage.setItem('nj_texts', JSON.stringify(updated));
+      applyTexts(updated);
+      localStorage.setItem('nj_webhook', webhookInput.value.trim());
+      localStorage.setItem('nj_trim_start', trimStartInput.value || '0');
+      localStorage.setItem('nj_trim_end', trimEndInput.value || '0');
+      closeAdmin();
+    });
+
+    document.getElementById('test-webhook').addEventListener('click', () => {
+      localStorage.setItem('nj_webhook', webhookInput.value.trim());
+      sendWebhook('🧪 2026.12.31 Webhook тест амжилттай.');
+    });
+  </script>
+</body>
+</html>
